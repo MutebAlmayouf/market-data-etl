@@ -34,3 +34,13 @@ def test_password_is_hidden_when_printed(monkeypatch: pytest.MonkeyPatch) -> Non
 
     assert "s3cret" not in repr(settings)
     assert "s3cret" not in str(settings)
+
+
+def test_crypto_symbols_from_comma_separated_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("MARKET_DATA_ETL_CLICKHOUSE_USER", "etl")
+    monkeypatch.setenv("MARKET_DATA_ETL_CLICKHOUSE_PASSWORD", "s3cret")
+    monkeypatch.setenv("MARKET_DATA_ETL_CRYPTO_SYMBOLS", "btcusdt, ETHUSDT ,")
+
+    settings = Settings(_env_file=None)  # type: ignore[call-arg]
+
+    assert settings.crypto_symbols == ["BTCUSDT", "ETHUSDT"]

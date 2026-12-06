@@ -2,11 +2,12 @@ from copy import deepcopy
 from datetime import UTC, datetime
 from typing import Any
 
-from market_data_etl.crypto_market_data import (
+from market_data_etl.sources.binance.parsing import (
     BarRow,
-    RowBuffer,
+    csv_row_to_row,
     kline_message_to_row,
     rest_kline_to_row,
+    timestamp_to_datetime,
 )
 
 # One closed 1m bar, 2026-01-01 00:00 UTC, as the combined stream sends it.
@@ -69,10 +70,6 @@ EXPECTED_ROW: BarRow = (
 )
 
 
-def make_row(minute: int = 0) -> BarRow:
-    return ("BTCUSDT", datetime(2026, 1, 1, 0, minute, tzinfo=UTC), *EXPECTED_ROW[2:])
-
-
 def test_closed_kline_maps_every_field() -> None:
     assert kline_message_to_row(CLOSED_KLINE_MESSAGE) == EXPECTED_ROW
 
@@ -98,39 +95,26 @@ def test_rest_kline_matches_stream_kline() -> None:
     assert rest_kline_to_row("BTCUSDT", REST_KLINE) == EXPECTED_ROW
 
 
-def test_empty_buffer_is_never_due() -> None:
-    buffer = RowBuffer(batch_size=2, flush_interval_seconds=1.0)
-    assert not buffer.is_flush_due(now=1000.0)
+# A bulk-file CSV line is the REST array as text. Before 2025 the time is in milliseconds,
+# from 2025-01-01 Binance writes microseconds.
+CSV_FIELDS_MS = [str(value) for value in REST_KLINE]
+CSV_FIELDS_US = ["1767225600000000", *CSV_FIELDS_MS[1:6], "1767225659999999", *CSV_FIELDS_MS[7:]]
 
 
-def test_flush_due_when_full() -> None:
-    buffer = RowBuffer(batch_size=2, flush_interval_seconds=1.0)
-    buffer.add(make_row(1), now=0.0)
-    assert not buffer.is_flush_due(now=0.1)
-    buffer.add(make_row(2), now=0.1)
-    assert buffer.is_flush_due(now=0.1)
+def test_csv_row_in_milliseconds() -> None:
+    assert csv_row_to_row("BTCUSDT", CSV_FIELDS_MS) == EXPECTED_ROW
 
 
-def test_flush_due_when_oldest_row_is_old() -> None:
-    buffer = RowBuffer(batch_size=100, flush_interval_seconds=1.0)
-    buffer.add(make_row(1), now=10.0)
-    buffer.add(make_row(2), now=10.9)
-    assert not buffer.is_flush_due(now=10.9)
-    assert buffer.is_flush_due(now=11.0)
+def test_csv_row_in_microseconds_gives_the_same_bar() -> None:
+    assert csv_row_to_row("BTCUSDT", CSV_FIELDS_US) == EXPECTED_ROW
 
 
-def test_take_all_empties_buffer() -> None:
-    buffer = RowBuffer()
-    buffer.add(make_row(1), now=0.0)
-    assert buffer.take_all() == [make_row(1)]
-    assert buffer.rows == []
-    assert not buffer.is_flush_due(now=100.0)
+def test_csv_header_line_is_skipped() -> None:
+    header = ["open_time", "open", "high", "low", "close", "volume", "close_time"]
+    assert csv_row_to_row("BTCUSDT", header) is None
 
 
-def test_put_back_keeps_failed_rows_first() -> None:
-    buffer = RowBuffer()
-    buffer.add(make_row(1), now=0.0)
-    failed = buffer.take_all()
-    buffer.add(make_row(2), now=1.0)
-    buffer.put_back(failed, now=1.0)
-    assert [row[1].minute for row in buffer.rows] == [1, 2]
+def test_timestamp_units_are_detected() -> None:
+    expected = datetime(2017, 8, 17, 4, 0, tzinfo=UTC)  # first BTCUSDT bar on Binance
+    assert timestamp_to_datetime(1502942400000) == expected
+    assert timestamp_to_datetime(1502942400000000) == expected

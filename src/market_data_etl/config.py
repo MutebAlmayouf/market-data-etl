@@ -3,8 +3,13 @@
 Real environment variables win over .env, so CI and servers can set them directly.
 """
 
-from pydantic import SecretStr
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pathlib import Path
+from typing import Annotated
+
+from pydantic import SecretStr, field_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+
+DEFAULT_CRYPTO_SYMBOLS = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "XRPUSDT", "NEARUSDT", "FETUSDT"]
 
 
 class Settings(BaseSettings):
@@ -24,3 +29,15 @@ class Settings(BaseSettings):
     massive_api_key: SecretStr | None = None
     massive_base_url: str = "https://api.massive.com"
     massive_calls_per_minute: int = 5  # free (Basic) plan limit
+
+    # Comma-separated in the environment: MARKET_DATA_ETL_CRYPTO_SYMBOLS=BTCUSDT,ETHUSDT
+    crypto_symbols: Annotated[list[str], NoDecode] = DEFAULT_CRYPTO_SYMBOLS
+    # Downloaded bulk files are cached here (gitignored) so reruns don't download again.
+    raw_dir: Path = Path("data/raw")
+
+    @field_validator("crypto_symbols", mode="before")
+    @classmethod
+    def _split_symbols(cls, value: object) -> object:
+        if isinstance(value, str):
+            return [symbol.strip().upper() for symbol in value.split(",") if symbol.strip()]
+        return value

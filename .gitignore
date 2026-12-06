@@ -12,3 +12,5 @@ wheels/
 .venv
 
 CLAUDE.md
+# Downloaded raw data (Binance bulk files, later Parquet landing)
+data/

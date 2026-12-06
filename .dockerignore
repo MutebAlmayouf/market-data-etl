@@ -1,0 +1,10 @@
+# Keep the build context small and secrets out of the image.
+.env
+.venv
+.git
+data
+tests
+**/__pycache__
+.mypy_cache
+.ruff_cache
+.pytest_cache
