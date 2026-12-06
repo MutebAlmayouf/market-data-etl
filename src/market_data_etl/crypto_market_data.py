@@ -3,7 +3,9 @@
 On every (re)connect, missed minutes are filled from the REST API first.
 Higher timeframes (5m, 15m, 4h, 1d) are built from these rows at query time.
 
-Run:  uv run --env-file .env python -m market_data_etl.crypto_market_data
+Milestone 2 work, started early and parked; see CLAUDE.md.
+
+Run:  uv run market-data-etl stream-crypto
 Stop: Ctrl+C (rows still in memory are written before exit).
 """
 
@@ -304,12 +306,8 @@ async def stream_forever(client: Client) -> None:
                 logger.exception("Lost %d buffered bars on exit", len(rows))
 
 
-def main() -> None:
-    logging.basicConfig(
-        level=logging.INFO,
-        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
-    )
-    logging.getLogger("httpx").setLevel(logging.WARNING)  # it logs every request at INFO
+def run() -> None:
+    """Entry point for `market-data-etl stream-crypto`. Runs until Ctrl+C."""
     client = get_client()
     try:
         asyncio.run(stream_forever(client))
@@ -317,7 +315,3 @@ def main() -> None:
         logger.info("Stopped by user")
     finally:
         client.close()
-
-
-if __name__ == "__main__":
-    main()

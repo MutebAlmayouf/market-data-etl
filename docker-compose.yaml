@@ -4,11 +4,11 @@ services:
     container_name: clickhouse
     restart: unless-stopped
     ports:
-      - "8123:8123"   # HTTP (clickhouse-connect uses this)
-      - "9000:9000"   # native (clickhouse-client)
+      - "127.0.0.1:8123:8123"   # HTTP (clickhouse-connect); this machine only
+      - "127.0.0.1:9000:9000"   # native (clickhouse-client); this machine only
     environment:
-      CLICKHOUSE_USER: ${CLICKHOUSE_USER}
-      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
+      CLICKHOUSE_USER: ${MARKET_DATA_ETL_CLICKHOUSE_USER}
+      CLICKHOUSE_PASSWORD: ${MARKET_DATA_ETL_CLICKHOUSE_PASSWORD}
       CLICKHOUSE_DB: market_data
     volumes:
       - clickhouse_data:/var/lib/clickhouse
