@@ -2,7 +2,7 @@
 
 Pulls market data, checks it, and loads it into ClickHouse.
 
-- **Crypto:** every Binance spot trade (real-time WebSocket) → `market_data.crypto_trades`
+- **Crypto:** closed 1-minute Binance spot bars (real-time WebSocket, missed minutes filled from REST) → `market_data.crypto_bars_1m`
 - **US stocks:** end-of-day bars (coming next)
 
 ## Setup
