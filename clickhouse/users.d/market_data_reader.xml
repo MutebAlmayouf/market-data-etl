@@ -1,0 +1,19 @@
+<!--
+  A read-only ClickHouse account for anything that consumes market data (backtests,
+  dashboards, the private trading platform). It can SELECT from market_data and nothing
+  else: the server rejects writes, DDL and setting changes (profile "readonly").
+  The password comes from MARKET_DATA_ETL_READER_PASSWORD in .env, never from this file.
+-->
+<clickhouse>
+    <users>
+        <market_data_reader>
+            <password from_env="MARKET_DATA_ETL_READER_PASSWORD"/>
+            <networks><ip>::/0</ip></networks> <!-- the ports are bound to 127.0.0.1 anyway -->
+            <profile>readonly</profile>
+            <quota>default</quota>
+            <grants>
+                <query>GRANT SELECT ON market_data.*</query>
+            </grants>
+        </market_data_reader>
+    </users>
+</clickhouse>

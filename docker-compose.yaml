@@ -10,8 +10,12 @@ services:
       CLICKHOUSE_USER: ${MARKET_DATA_ETL_CLICKHOUSE_USER}
       CLICKHOUSE_PASSWORD: ${MARKET_DATA_ETL_CLICKHOUSE_PASSWORD}
       CLICKHOUSE_DB: market_data
+      # Password of the read-only account in clickhouse/users.d/market_data_reader.xml.
+      # Required: compose stops with this message instead of creating an empty password.
+      MARKET_DATA_ETL_READER_PASSWORD: ${MARKET_DATA_ETL_READER_PASSWORD:?set it in .env}
     volumes:
       - clickhouse_data:/var/lib/clickhouse
+      - ./clickhouse/users.d/market_data_reader.xml:/etc/clickhouse-server/users.d/market_data_reader.xml:ro
     ulimits:
       nofile:
         soft: 262144
