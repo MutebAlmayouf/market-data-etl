@@ -1,0 +1,7 @@
+{
+  "request_id": "c2a3d1f5b7e95d3d0f8a2b4c6d8e0a1b",
+  "results": [
+    {"adjustment_type": "reverse_split", "execution_date": "2026-03-02", "historical_adjustment_factor": 10.0, "id": "E4d5e6", "split_from": 10, "split_to": 1, "ticker": "BBB"}
+  ],
+  "status": "OK"
+}

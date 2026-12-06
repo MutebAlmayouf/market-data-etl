@@ -19,3 +19,8 @@ class Settings(BaseSettings):
     clickhouse_user: str
     clickhouse_password: SecretStr  # shows as ********** in logs and tracebacks
     clickhouse_database: str = "market_data"
+
+    # Optional here because only the US stock jobs need it; they fail clearly when it's missing.
+    massive_api_key: SecretStr | None = None
+    massive_base_url: str = "https://api.massive.com"
+    massive_calls_per_minute: int = 5  # free (Basic) plan limit

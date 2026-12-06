@@ -1,0 +1,8 @@
+{
+  "next_url": "https://api.massive.com/stocks/v1/splits?cursor=YWZ0ZXI9MjAyNS0wNi0xMA",
+  "request_id": "b1f2c0e4a6d84c2c9e7f1a3b5c7d9e0f",
+  "results": [
+    {"adjustment_type": "forward_split", "execution_date": "2025-06-10", "historical_adjustment_factor": 0.25, "id": "E1a2b3", "split_from": 1, "split_to": 4, "ticker": "AAA"}
+  ],
+  "status": "OK"
+}
