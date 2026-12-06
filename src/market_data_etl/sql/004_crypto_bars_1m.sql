@@ -1,18 +1,6 @@
-CREATE TABLE IF NOT EXISTS market_data.crypto_trades
-(
-    symbol          LowCardinality(String),
-    trade_id        UInt64,
-    trade_time      DateTime64(3, 'UTC'),
-    price           Float64,
-    quantity        Float64,
-    is_buyer_maker  Bool,
-    ingested_at     DateTime64(3, 'UTC') DEFAULT now64(3)
-)
-ENGINE = ReplacingMergeTree(ingested_at)
-PARTITION BY toYYYYMM(trade_time)
-ORDER BY (symbol, trade_time, trade_id);
-
-CREATE TABLE IF NOT EXISTS market_data.crypto_bars_1m
+-- Closed 1-minute Binance spot bars (Milestone 2 work, started early).
+-- Stream and REST gap-fill may write the same minute; ReplacingMergeTree keeps one.
+CREATE TABLE IF NOT EXISTS crypto_bars_1m
 (
     symbol                  LowCardinality(String),
     open_time               DateTime('UTC'),
@@ -29,4 +17,4 @@ CREATE TABLE IF NOT EXISTS market_data.crypto_bars_1m
 )
 ENGINE = ReplacingMergeTree(ingested_at)
 PARTITION BY toYYYYMM(open_time)
-ORDER BY (symbol, open_time);
+ORDER BY (symbol, open_time)

@@ -23,6 +23,25 @@ def setup(
 
 
 @app.command()
+def init_db() -> None:
+    """Create or update the ClickHouse tables. Safe to run any number of times."""
+    from market_data_etl.store.clickhouse import get_client
+    from market_data_etl.store.migrate import MigrationError, apply_migrations
+
+    client = get_client()
+    try:
+        applied = apply_migrations(client)
+    except MigrationError as error:
+        typer.echo(f"init-db failed: {error}", err=True)
+        raise typer.Exit(code=1) from error
+    finally:
+        client.close()
+    typer.echo(
+        f"Applied {len(applied)} migration(s)" + (f": {', '.join(applied)}" if applied else "")
+    )
+
+
+@app.command()
 def stream_crypto() -> None:
     """Stream closed 1-minute Binance bars into ClickHouse until Ctrl+C."""
     # Imported inside the command so `--help` doesn't load websockets and clickhouse-connect.

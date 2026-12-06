@@ -22,7 +22,7 @@ from clickhouse_connect.driver.exceptions import ClickHouseError
 from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import WebSocketException
 
-from market_data_etl.utils.clickhouse import get_client
+from market_data_etl.store.clickhouse import get_client
 
 logger = logging.getLogger(__name__)
 

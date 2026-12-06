@@ -54,4 +54,7 @@ files = ["src", "tests"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-ra"
+# Plain `pytest` runs unit tests only; `pytest -m integration` runs the ClickHouse ones.
+# importlib mode lets test files in different folders share a name without __init__.py.
+addopts = "-ra -m 'not integration' --import-mode=importlib"
+markers = ["integration: needs a running ClickHouse (uv run pytest -m integration)"]

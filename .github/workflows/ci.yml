@@ -8,6 +8,27 @@ on:
 jobs:
   checks:
     runs-on: ubuntu-latest
+
+    # A throwaway ClickHouse for the integration tests, same image as docker-compose.
+    services:
+      clickhouse:
+        image: clickhouse/clickhouse-server:26.8
+        env:
+          CLICKHOUSE_USER: ci
+          CLICKHOUSE_PASSWORD: ci-only-password  # not a secret: this server lives for one CI run
+          CLICKHOUSE_DB: market_data
+        ports:
+          - 8123:8123
+        options: >-
+          --health-cmd "wget --no-verbose --tries=1 --spider http://localhost:8123/ping || exit 1"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+
+    env:
+      MARKET_DATA_ETL_CLICKHOUSE_USER: ci
+      MARKET_DATA_ETL_CLICKHOUSE_PASSWORD: ci-only-password
+
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -18,4 +39,11 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run mypy
-      - run: uv run pytest
+      - name: Unit tests
+        run: uv run pytest
+      - name: Integration tests (ClickHouse)
+        run: uv run pytest -m integration
+      - name: init-db is idempotent
+        run: |
+          uv run market-data-etl init-db
+          uv run market-data-etl init-db
