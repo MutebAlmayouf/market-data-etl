@@ -1,0 +1,21 @@
+# Hooks run the tools from this project's own .venv (via `uv run`), so the
+# versions always match uv.lock: no second set of versions to keep in sync.
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check
+        entry: uv run ruff check --fix
+        language: system
+        types: [python]
+      - id: ruff-format
+        name: ruff format
+        entry: uv run ruff format
+        language: system
+        types: [python]
+      - id: mypy
+        name: mypy
+        entry: uv run mypy
+        language: system
+        types: [python]
+        pass_filenames: false  # mypy checks the whole project (files set in pyproject.toml)
