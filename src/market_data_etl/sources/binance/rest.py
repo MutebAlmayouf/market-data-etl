@@ -90,6 +90,35 @@ def daily_bars(
         time.sleep(PAGE_PAUSE_SECONDS)
 
 
+def closed_daily_bars(
+    http: httpx.Client,
+    symbol: str,
+    start_ms: int,
+    page_pause_seconds: float = PAGE_PAUSE_SECONDS,
+) -> list[BarRow]:
+    """Binance's own *closed* 1d bars from start_ms up to yesterday, 1000 days a request.
+
+    Same row shape as the 1m table, so the same parser and columns are used.
+    """
+    params: dict[str, str | int] = {
+        "symbol": symbol,
+        "interval": "1d",
+        "startTime": start_ms,
+        "limit": PAGE_LIMIT,
+    }
+    rows: list[BarRow] = []
+    while True:
+        response = http.get(KLINES_URL, params=params)
+        response.raise_for_status()
+        klines: list[list[Any]] = response.json()
+        now_ms = int(time.time() * 1000)
+        rows.extend(rest_kline_to_row(symbol, kline) for kline in klines if kline[6] < now_ms)
+        if len(klines) < PAGE_LIMIT:
+            return rows
+        params["startTime"] = int(klines[-1][0]) + ONE_DAY_MS
+        time.sleep(page_pause_seconds)
+
+
 def one_day_of_bars(http: httpx.Client, symbol: str, day: date) -> list[BarRow]:
     """All 1m bars of one finished UTC day (two requests). Used to repair a day."""
     params: dict[str, str | int] = {

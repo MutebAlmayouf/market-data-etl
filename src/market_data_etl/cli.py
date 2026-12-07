@@ -78,10 +78,37 @@ def backfill_crypto(
 
 
 @app.command()
+def load_crypto_daily(
+    symbol: Annotated[
+        list[str] | None,
+        typer.Option(help="Symbol to load; repeat for several. Default: every USDT pair ever."),
+    ] = None,
+) -> None:
+    """Load Binance's own daily bars for every USDT pair, delisted ones included.
+
+    Used to rank coins by volume at a past date. Safe to rerun: only new days are added.
+    """
+    from market_data_etl.config import Settings
+    from market_data_etl.pipelines.crypto_daily import run
+
+    settings = Settings()  # type: ignore[call-arg]
+    loaded = run(settings, [s.upper() for s in symbol] if symbol else None)
+    with_rows = sum(1 for rows in loaded.values() if rows)
+    typer.echo(
+        f"{len(loaded)} symbols checked, {with_rows} with new days, "
+        f"{sum(loaded.values()):,} days loaded"
+    )
+
+
+@app.command()
 def check_crypto(
     repair: Annotated[
         bool, typer.Option(help="Fetch days that differ from Binance again from REST.")
     ] = False,
+    symbol: Annotated[
+        list[str] | None,
+        typer.Option(help="Symbol to check; repeat for several. Default: all configured."),
+    ] = None,
 ) -> None:
     """Report duplicates, missing minutes and a cross-check against Binance. Exit 1 on problems."""
     from market_data_etl.config import Settings
@@ -91,7 +118,8 @@ def check_crypto(
     settings = Settings()  # type: ignore[call-arg]
     client = get_client(settings)
     try:
-        reports = run(client, settings.crypto_symbols, repair)
+        symbols = [s.upper() for s in symbol] if symbol else settings.crypto_symbols
+        reports = run(client, symbols, repair)
     finally:
         client.close()
     for report in reports:

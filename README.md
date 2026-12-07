@@ -25,6 +25,7 @@ uv run market-data-etl --help
 uv run market-data-etl backfill-crypto    # all history; rerun any time, it skips loaded files
 uv run market-data-etl check-crypto --repair   # every day vs Binance's 1d bars; refetch bad days
 uv run market-data-etl stream-crypto      # real-time bars in the foreground (Ctrl+C to stop)
+uv run market-data-etl load-crypto-daily  # Binance's 1d bars for every USDT pair, dead or alive
 ```
 
 `backfill-crypto` takes `--start 2024-01-01` and `--symbol BTCUSDT` (repeatable). Downloaded
@@ -36,6 +37,14 @@ truncated minute, and BTC/ETH bars from Dec 2017 to Feb 2018 are shifted off the
 backfill refetches those from REST). The check compares every day with Binance's own 1d bar
 and, with `--repair`, refetches the days that differ from REST. Binance also has real
 maintenance gaps, so some days have fewer than 1440 minutes; those are listed, not failures.
+`check-crypto` also takes `--symbol` (repeatable) for coins outside the configured list.
+
+`load-crypto-daily` fills `crypto_bars_1d` with Binance's own daily bars for every USDT pair in
+the bulk-file archive, including delisted ones (LUNA, FTT, ...), so research can rank coins by
+volume at a past date without survivorship bias. About 700 symbols, a few minutes; reruns add
+only new days. **Trap:** Binance reuses symbols. `LUNAUSDT` is the old LUNA until 2022-05-13
+($0.00005), then nothing for 17 days, then the new LUNA from 2022-05-31 ($8.87). Treat a long
+gap as the end of one coin and the start of another.
 
 ### Always on (Docker)
 

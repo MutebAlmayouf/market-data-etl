@@ -7,9 +7,11 @@ import httpx
 
 from market_data_etl.sources.binance.parsing import BarRow
 from market_data_etl.sources.binance.rest import (
+    ONE_DAY_MS,
     ONE_MINUTE_MS,
     PAGE_LIMIT,
     closed_bar_pages,
+    closed_daily_bars,
     first_trading_day,
     one_day_of_bars,
 )
@@ -110,3 +112,26 @@ def test_one_day_of_bars_takes_two_pages_within_the_day() -> None:
 
     assert len(rows) == 1440
     assert [r.url.params["endTime"] for r in requests] == [str(day_start + 86_400_000 - 1)] * 2
+
+
+def daily_kline(open_ms: int) -> list[Any]:
+    return [open_ms, "1", "2", "0.5", "1.5", "10", open_ms + ONE_DAY_MS - 1, "15", 7, "4", "6", "0"]
+
+
+def test_daily_bars_page_by_day_and_leave_out_today() -> None:
+    today_ms = int(time.time() * 1000) // ONE_DAY_MS * ONE_DAY_MS
+    first_ms = today_ms - PAGE_LIMIT * ONE_DAY_MS  # 1000 closed days, then today
+    requests: list[httpx.Request] = []
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        start = int(request.url.params["startTime"])
+        days = min(PAGE_LIMIT, (today_ms - start) // ONE_DAY_MS + 1)
+        return httpx.Response(200, json=[daily_kline(start + i * ONE_DAY_MS) for i in range(days)])
+
+    http = httpx.Client(transport=httpx.MockTransport(respond))
+    rows = closed_daily_bars(http, "LUNAUSDT", first_ms, page_pause_seconds=0)
+
+    assert len(rows) == PAGE_LIMIT  # today's bar is still open
+    assert requests[1].url.params["startTime"] == str(first_ms + PAGE_LIMIT * ONE_DAY_MS)
+    assert requests[0].url.params["interval"] == "1d"
